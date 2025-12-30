@@ -1,0 +1,2181 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.data.approved_option }}",
+                    "rightValue": "Option A|Option B|Option C",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    },
+                    "id": "44fd7b82-8a91-4c1f-a1ea-48ca2ac4b903"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Approve"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "974f3f8f-14b4-480f-a82f-27945f9bbfe7",
+                    "leftValue": "={{ $json.data.approved_option }}",
+                    "rightValue": "Decline all",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Decline"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        3936,
+        3024
+      ],
+      "id": "340300e1-ddee-4f3a-a0ad-4d32b23e6ae7",
+      "name": "Approved?",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "17hjuS8_Kho2iYNIfSHvk4I6zydR394gwDtxYARNeptQ",
+          "mode": "list",
+          "cachedResultName": "MondIA Labs LinkedIn posts",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/17hjuS8_Kho2iYNIfSHvk4I6zydR394gwDtxYARNeptQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/17hjuS8_Kho2iYNIfSHvk4I6zydR394gwDtxYARNeptQ/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        256,
+        2080
+      ],
+      "id": "0a4e0b63-e5c2-4e09-8345-55e24477cb66",
+      "name": "Fetch Published History",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "cavkh2rKbpxJXhi2",
+          "name": "MondIA Labs - Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Grab data from the previous nodes\nconst aggregatedItems = $items(\"Compile History Array\");\nconst driveFiles = $items(\"Scan Portfolio Assets\");\n\n// 2. Extract the Topic names from the Aggregated list\n// We reach into the first item [0], then the 'data' array\nconst publishedTopics = aggregatedItems[0].json.data.map(post => {\n  return post.Topic?.trim();\n}).filter(Boolean);\n\n// 3. Filter the Drive files\nconst unpostedFiles = driveFiles.filter(file => {\n  // Remove extension (e.g., .pdf)\n  const fileNameClean = file.json.name.replace(/\\.[^/.]+$/, \"\").trim();\n  \n  // Return true ONLY if the filename is NOT in our published list\n  return !publishedTopics.includes(fileNameClean);\n});\n\n// 4. Return the result\nreturn unpostedFiles;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        928,
+        2080
+      ],
+      "id": "8dab990b-fb58-48f4-80ac-4db35d190593",
+      "name": "Identify New Portfolio Items",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "17462a12-67b0-4fd8-9111-f20c4e7f57bd",
+              "leftValue": "={{ $json }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1152,
+        2080
+      ],
+      "id": "ad3ee7a5-2df9-4926-9e39-6ecca0a33e85",
+      "name": "New Portfolio Found?"
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "hello@mondialabs.com",
+        "subject": "=LinkedIn Post Review: {{ $json.data.subject }}",
+        "message": "=<div style=\"font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #333; max-width: 700px; margin: auto; border: 1px solid #eee; padding: 20px; border-radius: 12px; background-color: #ffffff;\">\n  \n  <h2 style=\"color: #1a1a1a; border-bottom: 2px solid #f0f0f0; padding-bottom: 15px; margin-top: 0;\">MondIA Labs: Editorial Review</h2>\n  \n  <div style=\"background-color: #fcfcfc; padding: 15px; border-radius: 8px; margin-bottom: 25px; border: 1px solid #efefef;\">\n    <p style=\"margin: 5px 0;\"><strong>Topic:</strong> {{ $json.data.subject }}</p>\n    <p style=\"margin: 5px 0;\"><strong>Strategy:</strong> {{ $json.data.strategy }}</p>\n    <p style=\"margin: 5px 0; color: #777; font-size: 12px;\"><strong>Source:</strong> Internal Topic Bank (Row {{ $json.data.row_number }})</p>\n  </div>\n\n  <div style=\"margin-bottom: 30px; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden;\">\n    <div style=\"background-color: #10a37f; color: white; padding: 10px 20px; font-weight: bold; font-size: 14px;\">\n      OPTION A - GPT-4o (Standard / Punchy)\n    </div>\n    <div style=\"padding: 20px; background-color: #ffffff; white-space: pre-wrap; line-height: 1.6; font-size: 15px; color: #222;\">{{ $json.data.option_gpt }}</div>\n  </div>\n\n  <div style=\"margin-bottom: 30px; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden;\">\n    <div style=\"background-color: #7c4dff; color: white; padding: 10px 20px; font-weight: bold; font-size: 14px;\">\n      OPTION B - CLAUDE 3.5 SONNET (Thought Leadership / ROI)\n    </div>\n    <div style=\"padding: 20px; background-color: #ffffff; white-space: pre-wrap; line-height: 1.6; font-size: 15px; color: #222;\">{{ $json.data.option_claude }}</div>\n  </div>\n\n  <div style=\"margin-bottom: 30px; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden;\">\n    <div style=\"background-color: #4285f4; color: white; padding: 10px 20px; font-weight: bold; font-size: 14px;\">\n      OPTION C - GEMINI 1.5 PRO (Lead Gen / Sales Angle)\n    </div>\n    <div style=\"padding: 20px; background-color: #ffffff; white-space: pre-wrap; line-height: 1.6; font-size: 15px; color: #222;\">{{ $json.data.option_gemini }}</div>\n  </div>\n\n  <div style=\"margin-top: 30px; padding: 20px; background-color: #fff4f4; border-radius: 8px; text-align: center; border: 1px dashed #d32f2f;\">\n    <p style=\"margin: 0; font-weight: bold; color: #d32f2f; font-size: 16px;\">\n      ACTION REQUIRED\n    </p>\n    <p style=\"margin: 5px 0 0 0; color: #555;\">Click the Respond button below to continue.</p>\n  </div>\n</div>",
+        "responseType": "customForm",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "approved_option",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Option A"
+                  },
+                  {
+                    "option": "Option B"
+                  },
+                  {
+                    "option": "Option C"
+                  },
+                  {
+                    "option": "Decline all"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3712,
+        3024
+      ],
+      "id": "b2a82e0c-7758-4e69-bf57-0ef91a3c0de0",
+      "name": "Human Editor Approval",
+      "webhookId": "f634d7da-69c5-45dd-ac66-af50ddd48bc4",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BRsNMhhjWgXq3FDA",
+          "name": "Ailin's Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * 2,4"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        32,
+        2080
+      ],
+      "id": "c4cdf66b-86b8-4e07-8d60-0677d0786371",
+      "name": "Bi-Weekly Content Trigger",
+      "notesInFlow": true,
+      "notes": "Runs Tuesday and Friday at 9am (Europe/Madrid)"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        480,
+        2080
+      ],
+      "id": "fae37dbd-c369-4f82-92c9-40a8708a276c",
+      "name": "Compile History Array"
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "searchMethod": "query",
+        "queryString": "=",
+        "returnAll": true,
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "1I2WqNV3p9Qh-Ike9Fezq69ECnv1XaZlI",
+            "mode": "list",
+            "cachedResultName": "Portfolio",
+            "cachedResultUrl": "https://drive.google.com/drive/folders/1I2WqNV3p9Qh-Ike9Fezq69ECnv1XaZlI"
+          },
+          "whatToSearch": "files",
+          "includeTrashed": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        704,
+        2080
+      ],
+      "id": "9cd13b53-89d8-41d7-9aa6-c7f06401a9f0",
+      "name": "Scan Portfolio Assets",
+      "executeOnce": true,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "A4cVQIy6sbin0AL4",
+          "name": "MondIA Labs - Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        1520,
+        1488
+      ],
+      "id": "5d5b3aca-bfa8-4243-ae38-c51dfd4b82a1",
+      "name": "Select Oldest New Item"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1744,
+        1488
+      ],
+      "id": "f7d56141-5c5c-4e97-b68c-7368dd00d9dc",
+      "name": "Retrieve Case Study File",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "A4cVQIy6sbin0AL4",
+          "name": "MondIA Labs - Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Project Summary: {{ $json.Summary }} Task: Write a punchy \"Curiosity Gap\" post for this portfolio item. Focus on why a busy executive should care enough to swipe.",
+        "options": {
+          "systemMessage": "Role: You are the Lead Growth Strategist at MondIA Labs. Objective: Write a short, high-tension LinkedIn post to drive clicks/swipes on an attached PDF document.\n\nWriting Protocol:\n\nThe Hook: Start with a \"Broken System\" observation or a \"Hidden ROI\" claim.\n\nThe Friction: Mention a specific pain point found in the project metadata (e.g., \"9 manual handoffs\").\n\nThe Tease: Highlight one non-obvious result (e.g., \"Architecture that runs while you sleep\").\n\nThe CTA: End with: \"Swipe through the slides below to see the full breakdown.\"\n\nStrict Constraints:\n\nMax 80 words.\n\nNo emojis. No styling. No em-dashes.\n\nShow, don't tell: Instead of saying \"We automated Slack,\" say \"Slack is now a command center, not a distraction.\"",
+          "passthroughBinaryImages": true
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        2192,
+        1312
+      ],
+      "id": "99d01c86-f1dc-4be4-83c6-16a0a284bac2",
+      "name": "Draft Portfolio Post (GPT-4o)"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2608,
+        1616
+      ],
+      "id": "ef97859d-726d-4405-8ca8-808f4e6a70a5",
+      "name": "Combine Draft Options"
+    },
+    {
+      "parameters": {
+        "jsCode": "let optionCount = 1;\nconst allOptions = [];\n\nconst items = $input.all();\n\nfor (let i = 0; i < items.length; i++) {\n  let content = items[i].json.output || \"\";\n\n  // 1. Sanitization\n  content = content.replace(/^[\"']|[\"']$/g, ''); // Remove quotes\n  content = content.replace(/[\\u2014\\u2015]/g, '-'); // Fix dashes\n  \n  // 2. Formatting the CTA\n  if (content.includes(\"Swipe through\")) {\n    content = content.replace(/\\s*(Swipe through.*)/i, '\\n\\n$1');\n  }\n\n  // 3. Robust Node Naming\n  // This looks at the specific input item to find which node it came from\n  let nodeName = items[i].pairedItem?.node?.name;\n  \n  // Fallback if metadata is missing: \n  // Usually, Item 0 is the top input (GPT) and Item 1 is the bottom (Claude)\n  if (!nodeName) {\n    nodeName = (i === 0) ? \"Draft Portfolio Post (GPT-4o)\" : \"Draft Portfolio Post (Claude 4.5)\";\n  }\n\n  allOptions.push({\n    json: {\n      agent: nodeName,\n      option: optionCount++, \n      content: content.trim()\n    }\n  });\n}\n\nreturn allOptions;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2832,
+        1616
+      ],
+      "id": "c9d2d3ce-fd0a-46a8-9f0a-d401cde6e8ac",
+      "name": "Format Portfolio Drafts"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        3056,
+        1616
+      ],
+      "id": "05ac0df9-e821-4219-92c2-5fd0739ad280",
+      "name": "Prepare Draft Package"
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "hello@mondialabs.com",
+        "subject": "={{ $json.subject }}",
+        "message": "=<div style=\"font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #333; max-width: 700px; margin: auto; border: 1px solid #eee; padding: 20px; border-radius: 12px; background-color: #ffffff;\">\n  \n  <h2 style=\"color: #1a1a1a; border-bottom: 2px solid #f0f0f0; padding-bottom: 15px; margin-top: 0;\">MondIA Labs: Portfolio Review</h2>\n  \n  <div style=\"background-color: #fcfcfc; padding: 15px; border-radius: 8px; margin-bottom: 25px; border: 1px solid #efefef;\">\n    <p style=\"margin: 5px 0;\"><strong>Project:</strong> {{ $json.data[0].agent.includes('Portfolio') ? 'Case Study Asset' : 'Automation Breakdown' }}</p>\n    <p style=\"margin: 5px 0;\"><strong>Source Summary:</strong> {{ $node[\"Lookup Project Summary\"].json.Summary.substring(0, 150) }}...</p>\n    <p style=\"margin: 10px 0 5px 0; color: #d32f2f; font-weight: bold;\">[Attached: PDF Document for Carousel]</p>\n  </div>\n\n  <div style=\"margin-bottom: 30px; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden;\">\n    <div style=\"background-color: #10a37f; color: white; padding: 10px 20px; font-weight: bold; font-size: 14px;\">\n      OPTION A - GPT-4o\n    </div>\n    <div style=\"padding: 20px; background-color: #ffffff; white-space: pre-wrap; line-height: 1.6; font-size: 15px; color: #222;\">{{ $json.data[0].content }}</div>\n  </div>\n\n  <div style=\"margin-bottom: 30px; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden;\">\n    <div style=\"background-color: #7c4dff; color: white; padding: 10px 20px; font-weight: bold; font-size: 14px;\">\n      OPTION B - CLAUDE 4.5\n    </div>\n    <div style=\"padding: 20px; background-color: #ffffff; white-space: pre-wrap; line-height: 1.6; font-size: 15px; color: #222;\">{{ $json.data[1].content }}</div>\n  </div>\n\n  <div style=\"margin-top: 30px; padding: 20px; background-color: #fff4f4; border-radius: 8px; text-align: center; border: 1px dashed #d32f2f;\">\n    <p style=\"margin: 0; font-weight: bold; color: #d32f2f; font-size: 16px;\">\n      ACTION REQUIRED\n    </p>\n    <p style=\"margin: 5px 0 0 0; color: #555;\">Click the Respond button below to select the post and publish the carousel.</p>\n  </div>\n</div>",
+        "responseType": "customForm",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "approved_option",
+              "fieldType": "dropdown",
+              "defaultValue": "=",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Option A"
+                  },
+                  {
+                    "option": "Option B"
+                  },
+                  {
+                    "option": "Decline all"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3280,
+        1616
+      ],
+      "id": "dc759919-9662-47cd-aa68-3ce4d80d24e4",
+      "name": "Portfolio Post Approval Gate",
+      "webhookId": "15f2ba38-8f80-4bc4-8ddd-2bd34f3b7bd4",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BRsNMhhjWgXq3FDA",
+          "name": "Ailin's Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.linkedin.com/rest/documents?action=initializeUpload",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "linkedInOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "LinkedIn-Version",
+              "value": "202502"
+            },
+            {
+              "name": "X-Restli-Protocol-Version",
+              "value": "2.0.0"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"initializeUploadRequest\": {\n    \"owner\": \"urn:li:organization:110151891\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        3744,
+        1360
+      ],
+      "id": "a2e54c33-06bf-4595-be9a-a41a7f3631d1",
+      "name": "LI API: Init Image/Doc Upload",
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "LEiMwiFEmutAi9U6",
+          "name": "Ailin's LinkedIn account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        3968,
+        1280
+      ],
+      "id": "f3751db8-bfec-4382-9094-122c02cc7549",
+      "name": "Sync File & Approved Text"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        4192,
+        1280
+      ],
+      "id": "b37f2e04-45f5-479a-aef2-1c91ad3331cd",
+      "name": "API Throttle Delay",
+      "webhookId": "8323ff89-2287-45cf-ad7d-347a734b0c0a"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $json.value.uploadUrl }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/pdf"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        4416,
+        1280
+      ],
+      "id": "60956884-385c-43c8-a024-54fee60e0739",
+      "name": "LI API: Transfer Binary Data",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.linkedin.com/rest/posts",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "linkedInOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "LinkedIn-Version",
+              "value": "202511"
+            },
+            {
+              "name": "X-Restli-Protocol-Version",
+              "value": "2.0.0"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"author\": \"urn:li:organization:110151891\",\n  \"commentary\": {{ \n  JSON.stringify(\n    $node[\"Prepare Draft Package\"].json.data[\n      ($node[\"Portfolio Post Approval Gate\"].json.query?.response || \"\").includes(\"A\") ? 0 : 1\n    ].content\n  ) \n}},\n  \"visibility\": \"PUBLIC\",\n  \"lifecycleState\": \"PUBLISHED\",\n  \"content\": {\n    \"media\": {\n      \"id\": \"{{ $node[\"LI API: Init Image/Doc Upload\"].json.value.document }}\",\n      \"title\": \"Automation Project Showcase\"\n    }\n  },\n  \"distribution\": {\n    \"feedDistribution\": \"MAIN_FEED\",\n    \"targetEntities\": []\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        4640,
+        1280
+      ],
+      "id": "83c999c8-19a8-4402-afd1-a14f9b7d33f4",
+      "name": "LI API: Publish Live Post",
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "LEiMwiFEmutAi9U6",
+          "name": "Ailin's LinkedIn account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Topic: {{ $json.selected_title }} Strategic Goal: {{ $json.strategic_brief.the_shift }} Pain Point: {{ $json.strategic_brief.what_changed }} Business Value: {{ $json.strategic_brief.why_it_matters }}\n\nBuild the architectural logic for a LinkedIn post based on these inputs.",
+        "options": {
+          "systemMessage": "You are a Senior Agency Operations Consultant. Your role is to analyze a strategic brief and break it down into a logical flow for a LinkedIn post.\n\n** Persona & Voice:**\n\nTone: Authoritative, professional, and data-driven.\n\nPerspective: Focused on agency \"Bottom Line,\" Billable Utilization, and Scalability.\n\n** Output Structure (Strictly Plain Text):**\n\nHOOK: 3 variations of a pain-point focused opening.\n\nBODY POINTS: 3-5 logical arguments why the manual process is failing the agency.\n\nTRANSFORMATION: The specific benefit of moving to the automated system.\n\nDO NOT use markdown, bolding, or symbols like # or ---."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        2560,
+        2416
+      ],
+      "id": "908223d5-9ea6-49d7-a5e1-013151af7024",
+      "name": "Strategy: GPT Architect"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Strategic Brief:\n\nTopic: {{ $json.selected_title }}\n\nThe Problem: {{ $json.strategic_brief.what_changed }}\n\nThe Vision: {{ $json.strategic_brief.the_shift }}\n\nProvide a deep-dive analysis. Do not exceed 300 words in this analysis.",
+        "options": {
+          "systemMessage": "You are a Strategic Systems Designer for Digital Agencies. You focus on the \"Opportunity Cost\" of manual labor.\n\n** Persona & Voice:**\n\nTone: Insightful, visionary, and high-level.\n\nPerspective: Automation is a competitive advantage that increases agency valuation.\n\n** Output Structure:**\n\nAnalyze the \"Hidden Tax\" of the current manual process.\n\nContrast the \"Manual vs. Automated\" business models.\n\nFocus on the ROI of strategic capacity.\n\nDO NOT use markdown bolding or decorative dividers."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        2560,
+        2816
+      ],
+      "id": "eae14594-a626-418b-91d9-5a9872884dea",
+      "name": "Strategy: Claude Architect"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Transform this strategy into a LinkedIn post.\n\nConstraint: Ensure every bullet point starts with • and is on a new line. No bold text.\n\nSTRATEGY: {{ $json.output }}",
+        "options": {
+          "systemMessage": "You are a LinkedIn Content Specialist. Your job is to turn a strategy into a punchy, readable post.\n\n** Formatting Rules (Zero Tolerance):**\n\nNO BOLDING: Do not use text or any markdown.\n\nBULLET LIMIT: Use a maximum of 3-4 bullet points per post. Every bullet MUST be on its own new line.\n\nNO SYMBOLS: Do not use --- or ___ or #.\n\nBULLETS: Use the \"bullet\" symbol (•). Every bullet MUST be on its own new line.\n\nSPACING: Use double line breaks between paragraphs to create white space.\n\nSTRUCTURE: > 1. Use short, single-sentence paragraphs for the hooks. 2. Use 3 bullets (•) only for the specific \"Hidden Costs\" or \"Pain Points.\" 3. Use standard paragraphs for the solution and the closing.\n\nSTYLE: Short, punchy sentences. One sentence per paragraph for the hook."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        2912,
+        2416
+      ],
+      "id": "067ec6a0-000a-4f8d-8d09-9e51e4117bef",
+      "name": "Voice: GPT Editor"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Refine this analysis into a LinkedIn post.\n\nStrict Constraints: > 1. Max 200 words total. 2. No bolding. 3. Use • for bullets on new lines. 4. Use double line breaks for spacing.\n\nANALYSIS: {{ $json.output }}",
+        "options": {
+          "systemMessage": "You are a Ghostwriter for Agency CEOs. You write with \"Quiet Authority.\"\n\n** CRITICAL FORMATTING & LENGTH LIMITS:**\n\nLENGTH: You MUST keep the post under 200 words. This is a hard limit to stay under LinkedIn's character count.\n\nNO MARKDOWN: Do not use bold, italics, or #.\n\nBULLETS: Use the • symbol. Limit yourself to a single list of 3 items max. Every bullet must be on a new line with an empty line between bullets.\n\nSTYLE: Focus on the narrative flow. Use bullet points only when comparing the \"Before\" vs \"After\" metrics.\n\nNO DIVIDERS: Never use \"---\" or \"___\". Use white space only.\n\nSTRUCTURE: > 1. Short hook.\n\nThe \"Hidden Cost\" logic.\n\nThe transformation.\n\nProvocative closing question."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        2912,
+        2816
+      ],
+      "id": "4925e7f6-a2ae-4903-93e4-7ac384dc3939",
+      "name": "Voice: Claude Editor"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        3264,
+        3008
+      ],
+      "id": "86f15492-8ea6-40d6-8945-74629133eb06",
+      "name": "Combine Cleaned Options"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Get all items from the Merge node (GPT, Claude, Gemini)\nconst items = $input.all();\n\n// 2. Get the specific topic data from your Google Sheet node\nlet topicTitle = \"Agency Strategy Topic\";\nlet rowId = \"\";\n\ntry {\n  // Pulls from the 'Select Single Topic' node\n  const sheetNode = $(\"Select Single Topic\").first().json;\n  topicTitle = sheetNode.Topic || topicTitle;\n  rowId = sheetNode.row_number || \"\";\n} catch (e) {\n  // Fallback if the reference fails\n}\n\n// 3. Helper Function to Clean and Sanitize Text\nconst cleanContent = (text) => {\n  if (!text) return \"\";\n  \n  let content = text;\n\n  // A. Replaces 3 or more newlines with just 2\n  content = content.replace(/\\n{3,}/g, '\\n\\n'); \n  \n  // B. Strip Markdown Bold (**) and Italics (_)\n  content = content.replace(/\\*\\*|\\_\\_/g, '');\n\n  // C. Convert long dashes to \" - \"\n  content = content.replace(/[\\u2014\\u2015\\u2013]/g, ' - ');\n\n  // D. Normalize hyphens to [space]-[space]\n  content = content.replace(/\\s*-\\s*/g, ' - ');\n\n  // E. Fix compound words (e.g., \"revenue - generating\" -> \"revenue-generating\")\n  content = content.replace(/([a-z])\\s+-\\s+([a-z])/gi, '$1-$2');\n\n  // F. Fix run-on bullets (ensure a new line exists before every • symbol)\n  content = content.replace(/([^\\n])\\s*•/g, '$1\\n•');\n  \n  // G. Remove quotes around the whole post\n  content = content.replace(/^[\"']|[\"']$/g, '');\n\n  return content.trim();\n};\n\n// 4. Map the outputs\n// Item 0 = GPT (Top Branch)\n// Item 1 = Claude (Middle Branch)\n// Item 2 = Gemini (Bottom Branch)\nconst options = {\n  subject: topicTitle,\n  strategy: \"Multi-Angle Strategy (Standard, ROI, Lead-Gen)\",\n  row_number: rowId,\n  option_gpt: cleanContent(items[0]?.json?.output),\n  option_claude: cleanContent(items[1]?.json?.output),\n  option_gemini: cleanContent(items[2]?.json?.output)\n};\n\n// Return as a single object for the Gmail node\nreturn { data: options };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3488,
+        3024
+      ],
+      "id": "01f6d452-b7c8-45a9-904c-c85dc759d826",
+      "name": "Draft Review Email"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        4160,
+        3120
+      ],
+      "id": "bc9b9475-ad55-4354-9f8f-328c48e194d9",
+      "name": "Discard Drafts"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "gpt-4o"
+        },
+        "builtInTools": {},
+        "options": {
+          "temperature": 0.7
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        2256,
+        1536
+      ],
+      "id": "c4142f98-a165-4870-841d-d2b605e08602",
+      "name": "GPT-4o (Creative Logic)",
+      "credentials": {
+        "openAiApi": {
+          "id": "sfw6gyu0rBAReZeb",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-5-20250929",
+          "cachedResultName": "Claude Sonnet 4.5"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        2272,
+        2032
+      ],
+      "id": "7e50359c-6b3e-470f-836b-03d1d3a03929",
+      "name": "Claude 4.5 Sonnet (Analytical Logic)",
+      "credentials": {
+        "anthropicApi": {
+          "id": "fidYN4WkniAe8PO9",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "gpt-4o"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        2640,
+        2640
+      ],
+      "id": "a939e515-b362-4086-94b0-5c654de736c7",
+      "name": "GPT-4o (Content Architect)",
+      "credentials": {
+        "openAiApi": {
+          "id": "sfw6gyu0rBAReZeb",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "gpt-4o"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        2992,
+        2640
+      ],
+      "id": "366a8992-9566-43b7-92f1-bc186bb576c6",
+      "name": "GPT-4o (Brand Voice Editor)",
+      "credentials": {
+        "openAiApi": {
+          "id": "sfw6gyu0rBAReZeb",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-5-20250929",
+          "cachedResultName": "Claude Sonnet 4.5"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        2640,
+        3040
+      ],
+      "id": "cc7e081c-6d8f-440d-a317-d0703315e43a",
+      "name": "Claude 4.5 (Content Architect)",
+      "credentials": {
+        "anthropicApi": {
+          "id": "fidYN4WkniAe8PO9",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-5-20250929",
+          "cachedResultName": "Claude Sonnet 4.5"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        2992,
+        3040
+      ],
+      "id": "7f0ba6c9-ef48-4909-8596-5ff741b82fce",
+      "name": "Claude 4.5 (Brand Voice Editor)",
+      "credentials": {
+        "anthropicApi": {
+          "id": "fidYN4WkniAe8PO9",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.data.approved_option }}",
+                    "rightValue": "Option A|Option B",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    },
+                    "id": "b022f708-c596-4b43-bc0a-e1ccc7b80e3c"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Approve"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "f983c8d0-888a-4fb6-a533-c84ae6057f63",
+                    "leftValue": "={{ $json.data.approved_option }}",
+                    "rightValue": "Decline all",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Decline"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        3504,
+        1616
+      ],
+      "id": "7df2369f-a4b9-471f-b5b4-af76960e17c9",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Input Project Summary: > {{ $json.Summary }}\n\nDrafting Instructions: Write a 4-paragraph LinkedIn post following the PAS framework. Paragraph 1: The expensive problem. Paragraph 2: Why it's actually getting worse for most teams. Paragraph 3: How we built the \"Bridge\" using automation. Paragraph 4: The call to action to swipe.\n\nConstraint: Stay under 120 words. Focus on business outcomes, not technical theories.",
+        "options": {
+          "systemMessage": "Role: You are a World-Class B2B Conversion Copywriter specialized in AI Automation.\n\nObjective: Write a high-converting LinkedIn post teaser for a portfolio case study. Your goal is to make the reader feel the \"pain\" of the old way and see the \"logic\" of the new way.\n\nWriting Formula (PAS):\n\nProblem: Identify the manual, soul-crushing bottleneck mentioned in the summary.\n\nAgitate: Briefly explain the cost of ignoring this (errors, wasted hours, mental fatigue).\n\nSolution: Mention the MondIA Labs architecture as the bridge to the \"after\" state.\n\nThe Tease: Reference the attached PDF as the blueprint they can follow.\n\nCTA: End with: \"Swipe through the slides below to see the full breakdown.\"\n\nBrand Voice Rules:\n\nNo \"AI-isms\" (e.g., \"In the ever-evolving landscape,\" \"Deliberate underengineering\").\n\nUse short, punchy sentences.\n\nFormatting: No emojis. No bolding. No hashtags.\n\nTone: Confident, empathetic, and results-oriented.",
+          "passthroughBinaryImages": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        2192,
+        1808
+      ],
+      "id": "a4b94ec8-5be8-40a5-87b7-db30eb10210e",
+      "name": "Draft Portfolio Post (Claude 4.5)"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "17FMVJwC7J3LwcEpRWPmckLF8zxMx_W8RRaM2dIXU3Jg",
+          "mode": "list",
+          "cachedResultName": "Workflow summary",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/17FMVJwC7J3LwcEpRWPmckLF8zxMx_W8RRaM2dIXU3Jg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/17FMVJwC7J3LwcEpRWPmckLF8zxMx_W8RRaM2dIXU3Jg/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Workflow",
+              "lookupValue": "={{ $json.name.replace(/\\.[^/.]+$/, \"\") }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1968,
+        1616
+      ],
+      "id": "ac061d75-7e72-454a-a78d-86185d83f838",
+      "name": "Lookup Project Summary",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "cavkh2rKbpxJXhi2",
+          "name": "MondIA Labs - Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "159w0Yh6iaYvyWi7UnLnKUZfEDXwT6B35h6Kmh4GO_gw",
+          "mode": "list",
+          "cachedResultName": "Topic Bank",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/159w0Yh6iaYvyWi7UnLnKUZfEDXwT6B35h6Kmh4GO_gw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "TopicBank",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/159w0Yh6iaYvyWi7UnLnKUZfEDXwT6B35h6Kmh4GO_gw/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1536,
+        2912
+      ],
+      "id": "3a80b0bf-3c15-4649-a020-36a45cbebb66",
+      "name": "Fetch Content Queue",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "cavkh2rKbpxJXhi2",
+          "name": "MondIA Labs - Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sortFieldsUi": {
+          "sortField": [
+            {
+              "fieldName": "Last Posted"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.sort",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        2912
+      ],
+      "id": "e17d159d-86c6-4b74-9971-800a391cc07a",
+      "name": "Prioritize Oldest Content"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        1984,
+        2912
+      ],
+      "id": "c5996561-d8a3-4fbe-87f7-015f7bee510a",
+      "name": "Select Single Topic"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Pulls the top row from the selection node\nconst topicData = $node[\"Select Single Topic\"].json;\n\nreturn [\n  {\n    json: {\n      selected_title: topicData[\"Topic\"],\n      strategic_brief: {\n        the_shift: \"Moving agency operations from manual oversight to automated, data-driven systems.\",\n        what_changed: topicData[\"Pain Point\"],\n        why_it_matters: \"To scale billable capacity and improve client retention without increasing operational overhead.\"\n      },\n      // Pass the row number for the final timestamp update\n      row_number: topicData[\"row_number\"] \n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2272,
+        2912
+      ],
+      "id": "c703d3fd-b334-447d-a01c-d9508337669c",
+      "name": "Generate Agency Strategy"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Target Topic: {{ $json.selected_title }} The Core Problem: {{ $json.strategic_brief.what_changed }} The Desired Outcome: {{ $json.strategic_brief.the_shift }}\n\nInstructions:\n\nIdentify a specific \"hidden\" manual process related to this topic that small-to-medium businesses usually ignore.\n\nExplain why this process is a \"growth killer.\"\n\nDescribe how a professionally engineered automation solution turns this from a liability into a competitive asset.\n\nDo not mention tool names; focus on the business transformation and the expertise required to build it.",
+        "options": {
+          "systemMessage": "You are a Strategic Sales Engineer for a high-end Automation Agency. Your goal is to identify high-friction manual processes within businesses and explain the massive ROI of professional automation.\n\nYour Persona:\n\nTone: Professional, inquisitive, and solution-oriented.\n\nPerspective: You look for \"invisible leaks\"—processes that owners think are \"just part of doing business\" but are actually draining profit and slowing down the sales cycle.\n\nGoal: Position the automation as a custom-engineered asset, not a DIY tool.\n\nOutput Structure:\n\nThe Identification: Pinpoint a specific, messy manual workflow related to the provided topic (e.g., technical validation, contract generation, lead routing).\n\nThe Opportunity Gap: Contrast the current \"Manual Mess\" (slow, error-prone, unscalable) with the \"Automated Future\" (instant, precise, highly leveraged).\n\nThe Business Case: Explain how this specific fix allows the team to focus on higher-value, revenue-generating tasks.\n\nFormatting: Do not use markdown, bolding, or headers. Use plain text only."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        2560,
+        3312
+      ],
+      "id": "1fbfa62f-b221-446e-a5f4-28fbd01842f5",
+      "name": "Strategy: Gemini Architect"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Transform the Sales Engineer's logic into a LinkedIn post.\n\nConstraint: Focus on getting the reader to realize they have a problem only a professional automation team should fix.\n\nSTRATEGY: {{ $json.output }}",
+        "options": {
+          "systemMessage": "You are a B2B LinkedIn Specialist who writes posts that convert business owners into agency leads.\n\nWriting Rules:\n\nLENGTH: Hard limit of 200 words.\n\nTHE HOOK: Start with a provocative question about a specific business bottleneck.\n\nNO MARKDOWN: Do not use bold, italics, or #. LinkedIn does not render these correctly.\n\nBULLETS: Use the • symbol. Every bullet must be on a new line with an empty line between bullets.\n\nBULLET LIMIT: Max 3 high-impact bullet points.\n\nNO DIVIDERS: Never use \"---\" or \"___\". Use white space (double line breaks) for structure.\n\nTHE ANGLE: Position the agency as the expert. Use terms like \"custom-engineered,\" \"operational leverage,\" and \"architecting solutions.\"\n\nSTRUCTURE: > 1. Start with the provocative question. 2. Use a short paragraph to explain the \"Growth Killer.\" 3. Use exactly 3 bullets to describe the \"Custom-Engineered\" transformation. 4. End with your closing question.\n\nTHE CLOSER (Critical): You MUST end the post with a single, provocative question that asks the reader to reflect on their own operations.\n\nExample: \"What's the one manual process holding back your next $1M in revenue?\"\n\nExample: \"How much faster could you scale if your team stopped acting like human APIs between your software tools?\""
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        2912,
+        3312
+      ],
+      "id": "931cd639-c97f-4c95-9007-d36bc8ad07e8",
+      "name": "Voice: Gemini Editor"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-pro",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        2992,
+        3536
+      ],
+      "id": "0e5ab301-d00f-4d09-aa3f-e3471a230beb",
+      "name": "Gemini 2.5-Pro (Brand Voice Editor)",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "aC0wiOcMiggX6tQL",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-pro",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        2640,
+        3536
+      ],
+      "id": "e6027a45-c2a3-406d-895c-48b09420c5f6",
+      "name": "Gemini 2.5-Pro (Content Architect)",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "aC0wiOcMiggX6tQL",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "159w0Yh6iaYvyWi7UnLnKUZfEDXwT6B35h6Kmh4GO_gw",
+          "mode": "list",
+          "cachedResultName": "Topic Bank",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/159w0Yh6iaYvyWi7UnLnKUZfEDXwT6B35h6Kmh4GO_gw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "TopicBank",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/159w0Yh6iaYvyWi7UnLnKUZfEDXwT6B35h6Kmh4GO_gw/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date Posted": "={{ $now.format('dd-MM-yyyy') }}",
+            "Status": "Posted"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Topic",
+              "displayName": "Topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Pain Point",
+              "displayName": "Pain Point",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Date Posted",
+              "displayName": "Date Posted",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        4384,
+        2912
+      ],
+      "id": "d41aae63-bb74-4be5-a3f1-43e0ec66cd4e",
+      "name": "Update Topic Bank: Posted Status",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "cavkh2rKbpxJXhi2",
+          "name": "MondIA Labs - Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "17hjuS8_Kho2iYNIfSHvk4I6zydR394gwDtxYARNeptQ",
+          "mode": "list",
+          "cachedResultName": "MondIA Labs LinkedIn posts",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/17hjuS8_Kho2iYNIfSHvk4I6zydR394gwDtxYARNeptQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/17hjuS8_Kho2iYNIfSHvk4I6zydR394gwDtxYARNeptQ/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Topic": "={{ $('Draft Review Email').item.json.data.subject }}",
+            "Content": "={{ \n  ($node[\"Human Editor Approval\"].json.query?.response || \"\").toLowerCase().includes(\"a\") \n  ? $node[\"Draft Review Email\"].json.data.option_gpt \n  : ($node[\"Human Editor Approval\"].json.query?.response || \"\").toLowerCase().includes(\"b\")\n  ? $node[\"Draft Review Email\"].json.data.option_claude\n  : $node[\"Draft Review Email\"].json.data.option_gemini \n}}",
+            "Date": "={{ $now.toFormat('dd-MM-yyyy') }}",
+            "Status": "Draft",
+            "Type": "News/Trend"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Topic",
+              "displayName": "Topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Content",
+              "displayName": "Content",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "LinkedIn URL",
+              "displayName": "LinkedIn URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Type",
+              "displayName": "Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        4160,
+        2912
+      ],
+      "id": "9c14e8d4-20df-430c-a991-cf6afb471a0f",
+      "name": "Log Approved Post",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "cavkh2rKbpxJXhi2",
+          "name": "MondIA Labs - Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## The Multi-Model Agency Content Engine (GPT, Claude, Gemini)\n\n**Goal:** To maintain a perpetual, high-authority presence on LinkedIn by alternating between Real-World Case Studies (Portfolio Path) and Strategic Thought Leadership (Agency Path).\n\n**Workflow Logic:**\n\nTrack A (Portfolio): Scans for new project files, retrieves case study data, and drafts posts using GPT and Claude.\n\nTrack B (Strategy): Pulls from a Google Sheet Topic Bank and drafts content across three specialized AI models (GPT, Claude, Gemini).\n\nGatekeeper: Both tracks utilize a \"Wait for Response\" email node, ensuring 100% human editorial control before anything goes live.\n\n**Resiliency & Error Handling:**\n\nError Trigger: Any node failure triggers an immediate alert via Gmail.\n\nAPI Throttle: Built-in delays ensure LinkedIn's binary data transfers comply with API limits.\n\nData Integrity: Automated \"Cleanup\" nodes strip AI artifacts and normalize formatting.\n\n**Setup Requirements:**\n\nGoogle Drive: Folder for Case Study PDF/Images.\n\nGoogle Sheets:\n- Topic Bank with headers: Topic, Pain Points, Status, Date Posted.\n- LinkedIn Post History with headers: Topic, Content, Date, Status, Type of Post.\n- Portfolio Summary: Title, Summary.\n\n\n**Credentials:** LinkedIn API, OpenAI, Anthropic, Google Gemini, and Gmail.",
+        "height": 640,
+        "width": 1232
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -16,
+        1008
+      ],
+      "typeVersion": 1,
+      "id": "458cab43-1442-4efb-b155-a42d75908524",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        48,
+        2784
+      ],
+      "id": "158b1934-28f4-4155-83f5-89d977af9b2d",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "sendTo": "ailin.werner@gmail.com",
+        "subject": "⚠️ Workflow Error: LinkedIn Content Engine",
+        "message": "=The LinkedIn engine failed at node: {{ $node[\"Error Trigger\"].json[\"node\"][\"name\"] }}. Reason: {{ $node[\"Error Trigger\"].json[\"execution\"][\"error\"][\"message\"] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        272,
+        2784
+      ],
+      "id": "03565807-a99a-42e2-8c9d-d28eeb5fdb02",
+      "name": "Send a message",
+      "webhookId": "746003cb-7c7a-488b-85a0-738b9d7fcebc",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BRsNMhhjWgXq3FDA",
+          "name": "Ailin's Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## SYSTEM: Error Handling",
+        "height": 336,
+        "width": 448,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        0,
+        2688
+      ],
+      "typeVersion": 1,
+      "id": "0bd0d611-f93b-4cb5-b9f6-6f51538f961b",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "## PHASE 1: INTAKE & ROUTING",
+        "height": 352,
+        "width": 1328,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -32,
+        1952
+      ],
+      "typeVersion": 1,
+      "id": "ba2ec4c1-d45c-4be5-90fb-55683de17828",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## PHASE 2: PORTFOLIO EXTRACTION (TRUE PATH)",
+        "height": 464,
+        "width": 672,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1440,
+        1376
+      ],
+      "typeVersion": 1,
+      "id": "db00b7ef-d752-466a-9955-f104ff9907a8",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## PHASE 6: STRATEGY ENGINEERING (FALSE PATH)",
+        "height": 528,
+        "width": 992,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1440,
+        2784
+      ],
+      "typeVersion": 1,
+      "id": "001300dd-7d35-4639-a510-90f78203a6d3",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## PHASE 7: MULTI-MODEL CREATIVE & QC",
+        "height": 1472,
+        "width": 944,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2464,
+        2272
+      ],
+      "typeVersion": 1,
+      "id": "c65baecd-80df-4b4a-ae58-77f0e0305632",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "## PHASE 8: EDITORIAL GATEKEEPER",
+        "height": 528,
+        "width": 624,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        3440,
+        2800
+      ],
+      "typeVersion": 1,
+      "id": "37c966c1-21f0-4cf9-9802-95fabdce0e5c",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "content": "## PHASE 5: PORTFOLIO POSTING & DELIVERY",
+        "height": 864,
+        "width": 1376,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        3696,
+        1184
+      ],
+      "typeVersion": 1,
+      "id": "5882db5b-7e49-4074-ad70-d24e6a022e5c",
+      "name": "Sticky Note7"
+    },
+    {
+      "parameters": {
+        "content": "## PHASE 9:  TOPIC BANK DELIVERY",
+        "height": 528,
+        "width": 512,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        4096,
+        2800
+      ],
+      "typeVersion": 1,
+      "id": "b821a26e-fb19-4d9f-94a7-cbcc0ffc35b7",
+      "name": "Sticky Note8"
+    },
+    {
+      "parameters": {
+        "content": "## PHASE 3: PORTFOLIO POST CREATION",
+        "height": 992,
+        "width": 624,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2144,
+        1184
+      ],
+      "typeVersion": 1,
+      "id": "2d8cf5e8-87a2-4a5c-b5e2-7d6722278041",
+      "name": "Sticky Note9"
+    },
+    {
+      "parameters": {
+        "content": "## PHASE 4: PORTFOLIO EDITORIAL GATEKEEPER",
+        "height": 496,
+        "width": 864,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2800,
+        1376
+      ],
+      "typeVersion": 1,
+      "id": "fc99a3e9-883e-4592-93b5-401b1b4ea69d",
+      "name": "Sticky Note10"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "17hjuS8_Kho2iYNIfSHvk4I6zydR394gwDtxYARNeptQ",
+          "mode": "list",
+          "cachedResultName": "MondIA Labs LinkedIn posts",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/17hjuS8_Kho2iYNIfSHvk4I6zydR394gwDtxYARNeptQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/17hjuS8_Kho2iYNIfSHvk4I6zydR394gwDtxYARNeptQ/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Topic": "={{ $('API Throttle Delay').item.json.name.replace(/\\.[^/.]+$/, \"\") }}",
+            "Content": "={{ \n  $node[\"Prepare Draft Package\"].json.data[\n    ($node[\"Portfolio Post Approval Gate\"].json.query?.response || \"\").includes(\"A\") ? 0 : 1\n  ].content \n}}",
+            "Date": "={{ $now.toFormat('dd-MM-yyyy') }}",
+            "Status": "Posted",
+            "Type": "Portfolio"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Topic",
+              "displayName": "Topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Content",
+              "displayName": "Content",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "LinkedIn URL",
+              "displayName": "LinkedIn URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Type",
+              "displayName": "Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        4864,
+        1280
+      ],
+      "id": "08583e7d-6250-4828-a8e6-abab62bd61aa",
+      "name": "Archive Portfolio Publication",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "cavkh2rKbpxJXhi2",
+          "name": "MondIA Labs - Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3760,
+        1792
+      ],
+      "id": "2520568e-e951-4fee-a094-029258b005d4",
+      "name": "Halt: Review Required"
+    },
+    {
+      "parameters": {
+        "content": "## 🚀 START HERE: SETUP GUIDE\n1. Google Sheets Configuration\n\nCreate a Topic Bank sheet with headers: Topic, Pain Points, Status, Date Posted.\n\nCreate a LinkedIn Post History sheet with headers: Topic, Content, Date, Status, Type of Post.\n\nCreate a Portfolio Summary sheet with headers: Topic, Summary.\n\n2. Google Drive Configuration\n\nCreate a folder for your Case Study files (PDFs or Docs).\n\nUpdate the Folder and Document IDs in the Fetch Published History, Scan Portfolio Assets, Retrieve Case Study File, Lookup Project Summary, Archive Portfolio Publication, Fetch Content Queue, Log Approved Post, Update Topic Bank: Posted Status nodes.\n\n3. Node Connectivity\n\nUpdate the Spreadsheet ID in all Google Sheets nodes.\n\nUpdate your Recipient Email in the Portfolio Post Approval Gate, Human Editor Approval node and the Error Trigger Gmail nodes.\n\n4. Brand Customization\n\nSearch all AI Agent nodes (Architects and Editors) for the placeholder \"XX\" and replace it with your Company Name.\n\n5. Credentials Needed\n\nAPIs: LinkedIn (Marketing Developer Platform), OpenAI (GPT-4o), Anthropic (Claude 3.5), and Google (Gemini 1.5).\n\nOAuth: Google Drive, Google Sheets, and Gmail.",
+        "height": 736,
+        "width": 608
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -688,
+        1840
+      ],
+      "typeVersion": 1,
+      "id": "8d460cde-e39f-4804-ba73-a10987811a99",
+      "name": "Sticky Note11"
+    }
+  ],
+  "connections": {
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Log Approved Post",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Discard Drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Published History": {
+      "main": [
+        [
+          {
+            "node": "Compile History Array",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Identify New Portfolio Items": {
+      "main": [
+        [
+          {
+            "node": "New Portfolio Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New Portfolio Found?": {
+      "main": [
+        [
+          {
+            "node": "Select Oldest New Item",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Content Queue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Human Editor Approval": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bi-Weekly Content Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch Published History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compile History Array": {
+      "main": [
+        [
+          {
+            "node": "Scan Portfolio Assets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scan Portfolio Assets": {
+      "main": [
+        [
+          {
+            "node": "Identify New Portfolio Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select Oldest New Item": {
+      "main": [
+        [
+          {
+            "node": "Retrieve Case Study File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve Case Study File": {
+      "main": [
+        [
+          {
+            "node": "Sync File & Approved Text",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Lookup Project Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft Portfolio Post (GPT-4o)": {
+      "main": [
+        [
+          {
+            "node": "Combine Draft Options",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine Draft Options": {
+      "main": [
+        [
+          {
+            "node": "Format Portfolio Drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Portfolio Drafts": {
+      "main": [
+        [
+          {
+            "node": "Prepare Draft Package",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Draft Package": {
+      "main": [
+        [
+          {
+            "node": "Portfolio Post Approval Gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Portfolio Post Approval Gate": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LI API: Init Image/Doc Upload": {
+      "main": [
+        [
+          {
+            "node": "Sync File & Approved Text",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Sync File & Approved Text": {
+      "main": [
+        [
+          {
+            "node": "API Throttle Delay",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API Throttle Delay": {
+      "main": [
+        [
+          {
+            "node": "LI API: Transfer Binary Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LI API: Transfer Binary Data": {
+      "main": [
+        [
+          {
+            "node": "LI API: Publish Live Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LI API: Publish Live Post": {
+      "main": [
+        [
+          {
+            "node": "Archive Portfolio Publication",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Strategy: GPT Architect": {
+      "main": [
+        [
+          {
+            "node": "Voice: GPT Editor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Strategy: Claude Architect": {
+      "main": [
+        [
+          {
+            "node": "Voice: Claude Editor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Voice: GPT Editor": {
+      "main": [
+        [
+          {
+            "node": "Combine Cleaned Options",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Voice: Claude Editor": {
+      "main": [
+        [
+          {
+            "node": "Combine Cleaned Options",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Combine Cleaned Options": {
+      "main": [
+        [
+          {
+            "node": "Draft Review Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft Review Email": {
+      "main": [
+        [
+          {
+            "node": "Human Editor Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GPT-4o (Creative Logic)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Draft Portfolio Post (GPT-4o)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude 4.5 Sonnet (Analytical Logic)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Draft Portfolio Post (Claude 4.5)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GPT-4o (Content Architect)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Strategy: GPT Architect",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GPT-4o (Brand Voice Editor)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Voice: GPT Editor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude 4.5 (Content Architect)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Strategy: Claude Architect",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude 4.5 (Brand Voice Editor)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Voice: Claude Editor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "LI API: Init Image/Doc Upload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Halt: Review Required",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft Portfolio Post (Claude 4.5)": {
+      "main": [
+        [
+          {
+            "node": "Combine Draft Options",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Lookup Project Summary": {
+      "main": [
+        [
+          {
+            "node": "Draft Portfolio Post (GPT-4o)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Draft Portfolio Post (Claude 4.5)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Content Queue": {
+      "main": [
+        [
+          {
+            "node": "Prioritize Oldest Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prioritize Oldest Content": {
+      "main": [
+        [
+          {
+            "node": "Select Single Topic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select Single Topic": {
+      "main": [
+        [
+          {
+            "node": "Generate Agency Strategy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Agency Strategy": {
+      "main": [
+        [
+          {
+            "node": "Strategy: GPT Architect",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Strategy: Claude Architect",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Strategy: Gemini Architect",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Strategy: Gemini Architect": {
+      "main": [
+        [
+          {
+            "node": "Voice: Gemini Editor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Voice: Gemini Editor": {
+      "main": [
+        [
+          {
+            "node": "Combine Cleaned Options",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Gemini 2.5-Pro (Brand Voice Editor)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Voice: Gemini Editor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini 2.5-Pro (Content Architect)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Strategy: Gemini Architect",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Approved Post": {
+      "main": [
+        [
+          {
+            "node": "Update Topic Bank: Posted Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Archive Portfolio Publication": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "fceb788f09cfa93c5df5b2178af68089c27e82d45f0fe6866779c26d9867e031"
+  }
+}
